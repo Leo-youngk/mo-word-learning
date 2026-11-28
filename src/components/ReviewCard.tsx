@@ -39,6 +39,8 @@ export default function ReviewCard({ entry, onVerdict, disabled = false }: Revie
 
   function handleDown(event: React.PointerEvent<HTMLDivElement>) {
     if (disabled) return;
+    // 按钮/输入上的按下交给它们自己，别被 setPointerCapture 抢走
+    if ((event.target as HTMLElement).closest('button')) return;
     const start = { x: event.clientX, y: event.clientY };
     const target = event.currentTarget;
     try { target.setPointerCapture(event.pointerId); } catch { /* 合成事件可能不支持 */ }

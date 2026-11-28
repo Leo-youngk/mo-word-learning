@@ -466,8 +466,12 @@ export function useStudySession(
     if (!currentState.ready || currentState.advancing || markingRef.current || !currentState.currentEntry) return;
     markingRef.current = true;
 
-    // 上一条还没落库就先落，避免连点时丢数据
-    await flushPending();
+    // 上一条还没落库就先落，避免连点时丢数据；失败也要继续，不能把 UI 卡死
+    try {
+      await flushPending();
+    } catch (error) {
+      console.error('flushPending failed before marking:', error);
+    }
 
     const session = sessionRef.current;
     if (!session) {
@@ -586,7 +590,11 @@ export function useStudySession(
   }, [bookId]);
 
   const saveAndExit = useCallback(async () => {
-    await flushPending();
+    try {
+      await flushPending();
+    } catch (error) {
+      console.error('flushPending failed on exit:', error);
+    }
     const session = sessionRef.current;
     if (!session) return;
     await sessionService.saveSession(cloneSession(session));

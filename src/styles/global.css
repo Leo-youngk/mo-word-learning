@@ -3144,7 +3144,7 @@ body::before {
 
 /* 词图带：只有可图化的词才有，无图时整块不存在 */
 .card-fig{
-  margin:-24px -24px 16px;
+  margin:calc(-1 * var(--sp-2xl)) calc(-1 * var(--padding-h)) 16px;
   border-radius:22px 22px 0 0;
   overflow:hidden;
   background:var(--c-surface);

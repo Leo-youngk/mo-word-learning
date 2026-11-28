@@ -60,7 +60,12 @@ export async function generateDailyQueue(
   const reviewWords = sortReviewQueue(
     allProgress.filter(progress => {
       if (!bookWordIds.has(progress.wordId)) return false;
-      if (getWordUserStatus(progress) !== 'fuzzy') return false;
+      const status = getWordUserStatus(progress);
+      // 毕业词不是"永别"：到期的抽查要重新出现
+      if (status === 'mastered') {
+        return Boolean(progress.graduated && progress.nextReviewDate && progress.nextReviewDate <= today);
+      }
+      if (status !== 'fuzzy') return false;
       if (progress.nextReviewDate) return progress.nextReviewDate <= today;
       return true;
     }),

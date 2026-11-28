@@ -7,10 +7,11 @@ const word: WordEntry = {
   word: 'abuse',
   normalizedWord: 'abuse',
   phoneticUs: "ə'bjus",
+  phoneticUk: "ə'bjuːs",
   translations: [{ type: 'n', text: '虐待' }],
   example: { en: 'child abuse', zh: '虐待儿童' },
   phrases: [],
-} as WordEntry;
+};
 
 const today = '2026-11-28';
 const fmt = (d: Date) =>

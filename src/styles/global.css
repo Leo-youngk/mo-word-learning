@@ -3201,3 +3201,7 @@ body::before {
   border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:9px;
   padding:6px 11px;font-size:13px;cursor:pointer;
 }
+
+/* 有配图时不要垂直居中，否则图上方会留一块空白 */
+.card__content:has(.card-fig){justify-content:flex-start}
+.card__content:has(.card-fig) .card__inner{margin:0}

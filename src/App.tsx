@@ -529,6 +529,12 @@ export default function App() {
             回到今日
           </button>
         </div>
+        {undoText && (
+          <div className="undo-toast" role="status">
+            <span>{undoText}</span>
+            <button type="button" onClick={() => { if (actions.undoLast()) setUndoText(''); }}>撤销</button>
+          </div>
+        )}
       </div>
     );
   }

@@ -18,6 +18,25 @@ npm run build      # 生产构建
 `SUPABASE_SERVICE_ROLE_KEY`、`SESSION_SECRET`；前端需要 `VITE_SUPABASE_URL`、
 `VITE_SUPABASE_ANON_KEY`。数据库结构见 `supabase/schema.sql`（在 Supabase SQL Editor 里整段执行）。
 
+## 部署
+
+### Cloudflare（Workers + 静态资源）
+
+```bash
+npm run build
+npx wrangler deploy
+npx wrangler secret put SUPABASE_URL
+npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+npx wrangler secret put SESSION_SECRET      # 随机 32 字节以上
+```
+
+`worker/index.js` 把 `/api/*` 交给现有的 `api/` 处理函数（一层 Request↔req/res 适配），
+其余请求走 `dist/` 静态资源，未知路径回落 `index.html`。
+
+### Vercel
+
+`vercel.json` 已就绪，导入仓库即可；环境变量同上（不要加 `SESSION_SECRET` 以外的自定义项）。
+
 ## 学习流程（v2）
 
 ```

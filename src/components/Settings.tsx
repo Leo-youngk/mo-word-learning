@@ -3,7 +3,7 @@ import type { BookId, ThemeMode } from '../types';
 import * as settingsService from '../services/settingsService';
 import type { AppSettings } from '../services/settingsService';
 import { BOOK_IDS, BOOK_LABELS } from '../lib/books';
-import { signOut } from '../lib/auth';
+import { exportBackup, importBackup, downloadBackup } from '../lib/backup';
 import { setSoundEnabled, getSoundPacks, getCurrentSoundPack, setSoundPack, playMasteredSound, type SoundPackName } from '../lib/sound';
 
 interface SettingsProps {
@@ -29,6 +29,7 @@ const SOUND_PACK_OPTIONS = getSoundPacks();
 export default function Settings({ onBack, onBookChange, onSettingsChange }: SettingsProps) {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [soundPack, setSoundPackState] = useState<SoundPackName>(getCurrentSoundPack());
+  const [backupMessage, setBackupMessage] = useState('');
 
   useEffect(() => {
     settingsService.getSettings().then(s => {
@@ -51,15 +52,36 @@ export default function Settings({ onBack, onBookChange, onSettingsChange }: Set
     await settingsService.updateSettingsPartial(partial);
   }, [settings, onSettingsChange]);
 
+  const handleExport = useCallback(async () => {
+    try {
+      const file = await exportBackup();
+      downloadBackup(file);
+      setBackupMessage(`已导出 ${file.progress.length} 条进度`);
+    } catch (error) {
+      setBackupMessage(error instanceof Error ? error.message : '导出失败');
+    }
+  }, []);
+
+  const handleImportFile = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!window.confirm('导入会覆盖这台设备上现有的进度，确定继续吗？')) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      await importBackup(parsed);
+      setBackupMessage('导入完成，正在刷新…');
+      window.setTimeout(() => window.location.reload(), 600);
+    } catch (error) {
+      setBackupMessage(error instanceof Error ? error.message : '导入失败，文件可能不是备份');
+    }
+  }, []);
+
   const handleBookChange = useCallback(async (bookId: BookId) => {
     await updateSetting({ currentBookId: bookId });
     onBookChange(bookId);
   }, [updateSetting, onBookChange]);
-
-  const handleSignOut = useCallback(async () => {
-    if (!confirm('确定要退出登录吗？')) return;
-    await signOut();
-  }, []);
 
   if (!settings) {
     return <div className="settings-loading">加载中...</div>;
@@ -158,11 +180,16 @@ export default function Settings({ onBack, onBookChange, onSettingsChange }: Set
         </section>
 
         <section className="settings__section">
-          <h3 className="settings__section-title">账号</h3>
-          <p className="settings__sync-desc">数据已自动同步到云端</p>
-          <button className="settings__data-btn" onClick={handleSignOut}>
-            退出登录
-          </button>
+          <h3 className="settings__section-title">数据</h3>
+          <p className="settings__sync-desc">进度只保存在本机浏览器里，不上传、不需要登录</p>
+          <div className="settings__backup">
+            <button className="settings__data-btn" onClick={handleExport}>导出备份</button>
+            <label className="settings__data-btn settings__data-btn--ghost">
+              导入备份
+              <input type="file" accept="application/json,.json" onChange={handleImportFile} hidden />
+            </label>
+          </div>
+          {backupMessage && <p className="settings__sync-desc">{backupMessage}</p>}
         </section>
       </div>
     </div>

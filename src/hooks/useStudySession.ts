@@ -149,15 +149,32 @@ export function useStudySession(
     }
 
     init();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      // 离开页面时把未落库的判定补写，别让用户白学一个词
+      const pending = pendingRef.current;
+      if (pending) {
+        window.clearTimeout(pending.timer);
+        pendingRef.current = null;
+        void pending.persist().catch(error => console.error('flush on unmount failed:', error));
+      }
+    };
   }, [enabled, bookId, bookWords.length, currentWordIndex, dailyMinNewWords]);
 
   async function pruneMasteredWordsFromSession(session: SessionData): Promise<SessionData> {
     const allProgress = await progressService.getAllProgress();
     const globalProgressMap = progressService.buildGlobalProgressMap(allProgress);
+    const today = getTodayString();
     const masteredGlobalKeys = new Set(
       [...globalProgressMap.entries()]
-        .filter(([, progress]) => getWordUserStatus(progress) === 'mastered')
+        // 毕业词到期要抽查：这类不能被剔掉，否则「30 天抽查」永远进不了复习
+        .filter(([, progress]) => {
+          if (getWordUserStatus(progress) !== 'mastered') return false;
+          const dueForSpotCheck = Boolean(
+            progress.graduated && progress.nextReviewDate && progress.nextReviewDate <= today,
+          );
+          return !dueForSpotCheck;
+        })
         .map(([globalKey]) => globalKey),
     );
 
@@ -602,6 +619,7 @@ export function useStudySession(
 
   const restartSession = useCallback(async () => {
     try {
+      try { await flushPending(); } catch (error) { console.error('flush before restart failed:', error); }
       const session = sessionRef.current;
       if (session?.id) {
         await sessionService.completeSession(session.id);

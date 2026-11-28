@@ -353,7 +353,7 @@ async function handleProgress(supabase, userId, action, payload) {
       .select('*')
       .eq('user_id', userId)
       .eq('book_id', payload.bookId)
-      .eq('status', 'fuzzy')
+      .or('status.eq.fuzzy,and(status.eq.mastered,graduated.eq.true)')
       .lte('next_review_date', payload.today);
 
     if (error) throw error;

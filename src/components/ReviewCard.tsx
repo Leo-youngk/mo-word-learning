@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { primeSound, playMasteredSound, playFuzzySound } from '../lib/sound';
 import type { WordEntry } from '../types';
 import { useWordImage } from '../hooks/useWordImage';
@@ -29,6 +29,13 @@ export default function ReviewCard({ entry, onVerdict, disabled = false }: Revie
   const [revealed, setRevealed] = useState(false);
   const [drag, setDrag] = useState<{ dx: number; dy: number } | null>(null);
   const [hint, setHint] = useState('');
+  const cleanupRef = useRef<null | (() => void)>(null);
+  const hintTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    cleanupRef.current?.();
+    if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current);
+  }, []);
   const imageUrl = useWordImage(revealed ? entry.word : undefined);
   const translation = entry.translations.map(t => `${t.type}. ${t.text}`).join('  ');
 
@@ -45,6 +52,8 @@ export default function ReviewCard({ entry, onVerdict, disabled = false }: Revie
     const target = event.currentTarget;
     try { target.setPointerCapture(event.pointerId); } catch { /* 合成事件可能不支持 */ }
 
+    cleanupRef.current?.();
+
     const move = (e: PointerEvent) => {
       setDrag({ dx: e.clientX - start.x, dy: e.clientY - start.y });
     };
@@ -54,12 +63,18 @@ export default function ReviewCard({ entry, onVerdict, disabled = false }: Revie
       target.removeEventListener('pointermove', move);
       target.removeEventListener('pointerup', up);
       target.removeEventListener('pointercancel', up);
+      cleanupRef.current = null;
       setDrag(null);
 
       const isHorizontal = Math.abs(dx) > Math.abs(dy);
       if (isHorizontal && dx < -THRESHOLD) { playFuzzySound(); onVerdict('again'); return; }
       if (isHorizontal && dx > THRESHOLD) {
-        if (!revealed) { setHint('先看答案再判断'); window.setTimeout(() => setHint(''), 1600); return; }
+        if (!revealed) {
+          setHint('先看答案再判断');
+          if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current);
+          hintTimerRef.current = window.setTimeout(() => setHint(''), 1600);
+          return;
+        }
         playMasteredSound(); onVerdict('easy'); return;
       }
       if (!isHorizontal && -dy > THRESHOLD && revealed) { playFuzzySound(); onVerdict('fuzzy'); }
@@ -68,6 +83,11 @@ export default function ReviewCard({ entry, onVerdict, disabled = false }: Revie
     target.addEventListener('pointermove', move);
     target.addEventListener('pointerup', up);
     target.addEventListener('pointercancel', up);
+    cleanupRef.current = () => {
+      target.removeEventListener('pointermove', move);
+      target.removeEventListener('pointerup', up);
+      target.removeEventListener('pointercancel', up);
+    };
   }
 
   const transform = drag

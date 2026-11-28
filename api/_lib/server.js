@@ -95,7 +95,13 @@ function parseCookies(header = '') {
     if (index === -1) continue;
     const key = part.slice(0, index).trim();
     const value = part.slice(index + 1).trim();
-    if (key) out[key] = decodeURIComponent(value);
+    if (key) {
+      try {
+        out[key] = decodeURIComponent(value);
+      } catch {
+        out[key] = value; // 非法百分号编码不该让整个请求 500
+      }
+    }
   }
   return out;
 }
@@ -119,8 +125,16 @@ export function setSessionCookie(res, req, user) {
   res.setHeader('Set-Cookie', cookie);
 }
 
-export function clearSessionCookie(res) {
-  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+export function clearSessionCookie(res, req) {
+  const secure = (req?.headers?.['x-forwarded-proto'] || 'https') === 'https';
+  res.setHeader('Set-Cookie', [
+    `${COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0',
+    secure ? 'Secure' : '',
+  ].filter(Boolean).join('; '));
 }
 
 export function getSessionUser(req) {

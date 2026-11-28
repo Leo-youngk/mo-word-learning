@@ -929,6 +929,7 @@ body {
 
 .card-review {
   cursor: pointer;
+  touch-action: pan-y;  /* 纵向滚动交给浏览器，横向留给滑动判定 */
 }
 
 .card-review__zh {

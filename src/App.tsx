@@ -600,6 +600,7 @@ export default function App() {
 
       {state.phase === 'review' ? (
         <ReviewCard
+          key={state.currentEntry.id}
           entry={state.currentEntry}
           onVerdict={verdict => {
             if (verdict === 'again') actions.markAgain();
@@ -611,6 +612,7 @@ export default function App() {
         />
       ) : (
         <CardDisplay
+          key={state.currentEntry.id}
           entry={state.currentEntry}
           onNext={() => { actions.markNext(); showUndo('已记为「学过」· 明天复习'); }}
           onStubborn={() => { actions.markStubborn(); showUndo('已标为「明天再考」· 优先复习'); }}

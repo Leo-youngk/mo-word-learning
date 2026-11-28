@@ -44,7 +44,19 @@ const jaccard = (a, b) => {
   return inter / (a.size + b.size - inter);
 };
 
-const POS = { n: 'noun', v: 'verb', adj: 'adjective', adv: 'adverb', prep: 'preposition', conj: 'conjunction', pron: 'pronoun' };
+// 词性归一：词库里是 n./vt./vi./adj.，牌组里是 [Noun]/[Verb]/[Preposition]
+function posOf(token) {
+  const t = String(token || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!t) return '';
+  if (t.startsWith('prep')) return 'preposition';
+  if (t.startsWith('pron')) return 'pronoun';
+  if (t.startsWith('conj')) return 'conjunction';
+  if (t.startsWith('adj')) return 'adjective';
+  if (t.startsWith('adv')) return 'adverb';
+  if (t.startsWith('n')) return 'noun';
+  if (t.startsWith('v')) return 'verb';   // v / vt / vi 全部归为 verb
+  return '';
+}
 
 // ---- 读牌组 ----
 const deck = new Map();
@@ -57,7 +69,7 @@ for (const file of fs.readdirSync(deckDir)) {
     deck.set(c[0].toLowerCase(), {
       id: c[0],
       word: c[1].trim().toLowerCase(),
-      pos: m ? POS[m[1].toLowerCase().slice(0, 3)] || '' : '',
+      pos: m ? posOf(m[1]) : '',
       tokens: tokens(c[3]),
     });
   }
@@ -93,7 +105,7 @@ for (const book of books) {
     if (!ids) continue;
 
     const ourPos = new Set((entry.translations || [])
-      .map(t => POS[String(t.type).toLowerCase().replace('.', '')] || '').filter(Boolean));
+      .map(t => posOf(t.type)).filter(Boolean));
     const ourTokens = tokens(entry.example?.en);
 
     let best = null;

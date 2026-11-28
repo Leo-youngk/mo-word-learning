@@ -122,6 +122,7 @@ export interface SessionRecord {
   reviewWords: string[];        // wordId[]
   extraNewWords?: string[];     // ROUND_1 中「继续学习」的额外新词
   round2Results: Record<string, boolean>;  // wordId → 记得?
+  // wordResults 允许记录三档判定（again/fuzzy/easy）与新词结果（next/stubborn）
   round4Results: Record<string, boolean>;
   reviewResults: Record<string, boolean>;
   plannedNextWordIndex: number; // 本次学习计划扫描到的词库位置

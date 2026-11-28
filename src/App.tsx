@@ -15,7 +15,6 @@ import CardDisplay from './components/CardDisplay';
 import ReviewCard from './components/ReviewCard';
 import DaySummary from './components/DaySummary';
 import Settings from './components/Settings';
-import ProgressDots from './components/ProgressDots';
 import WordbookPage from './components/WordbookPage';
 import BottomNav, { type MainTab } from './components/BottomNav';
 
@@ -55,6 +54,8 @@ export default function App() {
   const [authView, setAuthView] = useState<'login' | 'forgot'>('login');
   const [resetMessage, setResetMessage] = useState('');
   const [studyLaunchError, setStudyLaunchError] = useState('');
+  const [undoText, setUndoText] = useState('');
+  const undoTimeoutRef = useRef<number | null>(null);
 
   const bookId = settings?.currentBookId ?? DEFAULT_BOOK_ID;
   const {
@@ -74,6 +75,12 @@ export default function App() {
     settings?.dailyMinNewWords ?? 25,
     (view === 'study' || studyPrefetching) && !bookLoading && !wordbookError && words.length > 0,
   );
+
+  const showUndo = useCallback((text: string) => {
+    setUndoText(text);
+    if (undoTimeoutRef.current) window.clearTimeout(undoTimeoutRef.current);
+    undoTimeoutRef.current = window.setTimeout(() => setUndoText(''), 5000);
+  }, []);
 
   const refreshAppState = useCallback(async () => {
     try {
@@ -552,7 +559,7 @@ export default function App() {
     : 0;
 
   return (
-    <div className="app">
+    <div className="app app--study">
       <div className="study-header">
         <button className="back-btn" onClick={handleBackToHome}>×</button>
         <span className="study-header__center">{state.phase === 'review' ? '复习' : '学习'}</span>
@@ -588,22 +595,29 @@ export default function App() {
       {state.phase === 'review' ? (
         <ReviewCard
           entry={state.currentEntry}
-          onResult={mastered => mastered ? actions.markMastered() : actions.markFuzzy()}
+          onVerdict={verdict => {
+            if (verdict === 'again') actions.markAgain();
+            else if (verdict === 'fuzzy') actions.markFuzzy();
+            else actions.markEasy();
+            showUndo('已记为' + (verdict === 'again' ? '「忘了」· 明天再来' : verdict === 'fuzzy' ? '「模糊」· 几天后再来' : '「会了」· 拉长间隔'));
+          }}
           disabled={state.advancing}
         />
       ) : (
         <CardDisplay
           entry={state.currentEntry}
-          onFuzzy={actions.markFuzzy}
-          onMastered={actions.markMastered}
+          onNext={() => { actions.markNext(); showUndo('已记为「学过」· 明天复习'); }}
+          onStubborn={() => { actions.markStubborn(); showUndo('已标为「明天再考」· 优先复习'); }}
           disabled={state.advancing}
         />
       )}
 
-      <ProgressDots
-        total={state.totalInPhase}
-        current={state.currentIndex}
-      />
+      {undoText && (
+        <div className="undo-toast" role="status">
+          <span>{undoText}</span>
+          <button type="button" onClick={() => { if (actions.undoLast()) setUndoText(''); }}>撤销</button>
+        </div>
+      )}
 
       {showExitConfirm && (
         <div className="stats-overlay" onClick={() => setShowExitConfirm(false)}>

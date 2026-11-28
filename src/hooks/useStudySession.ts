@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import type { BookId, WordEntry, StudyPhase } from '../types';
-import { getTodayString, generateDailyQueue, createFuzzyProgress, createMasteredProgress } from '../lib/scheduler';
+import { applyVerdict, getTodayString, generateDailyQueue, createFuzzyProgress, createMasteredProgress, type Verdict } from '../lib/scheduler';
 import { playFuzzySound, playMasteredSound } from '../lib/sound';
 import { getWordUserStatus } from '../lib/wordStatus';
 import * as progressService from '../services/progressService';
@@ -26,8 +26,16 @@ interface StudyState {
 }
 
 interface StudyActions {
+  /** 复习：忘了 / 模糊 / 会了 */
+  markAgain: () => Promise<void>;
   markFuzzy: () => Promise<void>;
-  markMastered: () => Promise<void>;
+  markEasy: () => Promise<void>;
+  /** 新词：直接过 / 明天再考（后者标为顽固词优先复习） */
+  markNext: () => Promise<void>;
+  markStubborn: () => Promise<void>;
+  /** 5 秒内可撤销上一次判定，返回是否撤销成功 */
+  undoLast: () => boolean;
+  flushPending: () => Promise<void>;
   finishTodayEarly: () => Promise<void>;
   saveAndExit: () => Promise<void>;
   restartSession: () => Promise<void>;
@@ -437,76 +445,102 @@ export function useStudySession(
       });
   }
 
-  async function markCurrent(status: 'fuzzy' | 'mastered') {
+  // ---- 判定：乐观更新 + 5 秒延时落库（延时窗口内可撤销） ----
+  const pendingRef = useRef<null | {
+    timer: number;
+    prevState: StudyState;
+    prevSession: SessionData;
+    persist: () => Promise<void>;
+  }>(null);
+
+  function flushPending(): Promise<void> {
+    const pending = pendingRef.current;
+    if (!pending) return Promise.resolve();
+    window.clearTimeout(pending.timer);
+    pendingRef.current = null;
+    return pending.persist();
+  }
+
+  async function markVerdict(verdict: Verdict) {
     const currentState = stateRef.current;
     if (!currentState.ready || currentState.advancing || markingRef.current || !currentState.currentEntry) return;
     markingRef.current = true;
-    setState(prev => ({ ...prev, advancing: true }));
 
-    try {
-      const session = sessionRef.current;
-      if (!session) {
-        console.error('Missing active session during markCurrent');
-        setState(prev => ({ ...prev, advancing: false, sessionError: '学习会话已失效，请重新开始今日学习。' }));
-        return;
-      }
+    // 上一条还没落库就先落，避免连点时丢数据
+    await flushPending();
 
-      const optimisticSession = cloneSession(session);
-      optimisticSession.phase = currentState.phase;
-      optimisticSession.currentIndex = currentState.currentIndex;
-
-      const today = getTodayString();
-      const fromReview = currentState.phase === 'review';
-      const ids = getPhaseWordIds(optimisticSession);
-      const nextIndex = optimisticSession.currentIndex + 1;
-
-      if (nextIndex >= ids.length) {
-        if (optimisticSession.phase === 'review' && optimisticSession.newWordIds.length > 0) {
-          optimisticSession.phase = 'round1';
-          optimisticSession.currentIndex = 0;
-        } else {
-          optimisticSession.phase = 'summary';
-          optimisticSession.currentIndex = 0;
-        }
-      } else {
-        optimisticSession.currentIndex = nextIndex;
-      }
-
-      optimisticSession.completedWordIds = [...optimisticSession.completedWordIds, currentState.currentEntry.id];
-      optimisticSession.wordResults[currentState.currentEntry.id] = status;
-
-      const nextState = buildStateFromSession(optimisticSession);
-      sessionRef.current = optimisticSession;
-      setState(nextState);
-      if (status === 'mastered') {
-        playMasteredSound();
-      } else {
-        playFuzzySound();
-      }
+    const session = sessionRef.current;
+    if (!session) {
       markingRef.current = false;
-
-      const sessionSnapshot = cloneSession(optimisticSession);
-      const currentEntry = currentState.currentEntry;
-      enqueueSync(async () => {
-        const existing = fromReview ? await progressService.getProgress(currentEntry.id) : null;
-        const progress = status === 'fuzzy'
-          ? createFuzzyProgress(currentEntry, bookId, today, existing, fromReview)
-          : createMasteredProgress(currentEntry, bookId, today, existing, fromReview);
-
-        await progressService.saveProgress(progress);
-        await sessionService.saveSession(sessionSnapshot);
-        await dailyActivityService.incrementDailyCounts(today, bookId, !fromReview);
-
-        if (sessionSnapshot.phase === 'summary') {
-          await finalizeDay(sessionSnapshot);
-        }
-      });
-    } catch (error) {
-      console.error('Failed to mark current word:', error);
-      setState(prev => ({ ...prev, sessionError: '保存学习进度失败，请重试' }));
-    } finally {
-      markingRef.current = false;
+      setState(prev => ({ ...prev, sessionError: '学习会话已失效，请重新开始今日学习。' }));
+      return;
     }
+
+    const prevState = currentState;
+    const prevSession = cloneSession(session);
+    const entry = currentState.currentEntry;
+    const fromReview = currentState.phase === 'review';
+    const today = getTodayString();
+
+    const optimisticSession = cloneSession(session);
+    optimisticSession.phase = currentState.phase;
+    optimisticSession.currentIndex = currentState.currentIndex;
+
+    const ids = getPhaseWordIds(optimisticSession);
+    const nextIndex = optimisticSession.currentIndex + 1;
+
+    if (nextIndex >= ids.length) {
+      if (optimisticSession.phase === 'review' && optimisticSession.newWordIds.length > 0) {
+        optimisticSession.phase = 'round1';
+        optimisticSession.currentIndex = 0;
+      } else {
+        optimisticSession.phase = 'summary';
+        optimisticSession.currentIndex = 0;
+      }
+    } else {
+      optimisticSession.currentIndex = nextIndex;
+    }
+
+    optimisticSession.completedWordIds = [...optimisticSession.completedWordIds, entry.id];
+    optimisticSession.wordResults[entry.id] = verdict;
+
+    setState(buildStateFromSession(optimisticSession));
+    sessionRef.current = optimisticSession;
+    if (verdict === 'again') playFuzzySound();
+    else if (verdict === 'easy' || verdict === 'next') playMasteredSound();
+    else playFuzzySound();
+    markingRef.current = false;
+
+    const sessionSnapshot = cloneSession(optimisticSession);
+    const persist = async () => {
+      const existing = await progressService.getProgress(entry.id);
+      const progress = applyVerdict(entry, bookId, today, existing, verdict);
+      await progressService.saveProgress(progress);
+      await sessionService.saveSession(sessionSnapshot);
+      await dailyActivityService.incrementDailyCounts(today, bookId, !fromReview);
+      if (sessionSnapshot.phase === 'summary') {
+        await finalizeDay(sessionSnapshot);
+      }
+    };
+
+    const timer = window.setTimeout(() => {
+      const pending = pendingRef.current;
+      pendingRef.current = null;
+      enqueueSync(pending ? pending.persist : persist);
+    }, 5000);
+
+    pendingRef.current = { timer, prevState, prevSession, persist };
+  }
+
+  function undoLast() {
+    const pending = pendingRef.current;
+    if (!pending) return false;
+    window.clearTimeout(pending.timer);
+    pendingRef.current = null;
+    sessionRef.current = pending.prevSession;
+    markingRef.current = false;
+    setState({ ...pending.prevState, advancing: false, sessionError: '' });
+    return true;
   }
 
   async function finalizeDay(session: SessionData) {
@@ -552,6 +586,7 @@ export function useStudySession(
   }, [bookId]);
 
   const saveAndExit = useCallback(async () => {
+    await flushPending();
     const session = sessionRef.current;
     if (!session) return;
     await sessionService.saveSession(cloneSession(session));
@@ -585,12 +620,15 @@ export function useStudySession(
     }
   }, [bookId, bookWords.length, currentWordIndex, dailyMinNewWords]);
 
-  const markFuzzy = useCallback(async () => { await markCurrent('fuzzy'); }, [markCurrent]);
-  const markMastered = useCallback(async () => { await markCurrent('mastered'); }, [markCurrent]);
+  const markAgain = useCallback(() => markVerdict('again'), [markVerdict]);
+  const markFuzzy = useCallback(() => markVerdict('fuzzy'), [markVerdict]);
+  const markEasy = useCallback(() => markVerdict('easy'), [markVerdict]);
+  const markNext = useCallback(() => markVerdict('next'), [markVerdict]);
+  const markStubborn = useCallback(() => markVerdict('stubborn'), [markVerdict]);
 
   return {
     state,
-    actions: { markFuzzy, markMastered, finishTodayEarly, saveAndExit, restartSession },
+    actions: { markAgain, markFuzzy, markEasy, markNext, markStubborn, undoLast, flushPending, finishTodayEarly, saveAndExit, restartSession },
   };
 }
 

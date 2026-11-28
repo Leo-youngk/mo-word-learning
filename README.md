@@ -1,135 +1,83 @@
-﻿# 榛?(Mo) 鈥?鑻辫鑳屽崟璇?PWA
+# 默 (Mo) · 英语背单词 PWA
 
-> 瀹夐潤鍦拌鍗曡瘝銆侫pple 寮忔瀬绠€榛戠櫧椋庢牸锛屽洓杞€掕繘瀛︿範娴佺▼锛屽熀浜庨棿闅旈噸澶嶃€?
-## 鎶€鏈爤
+> 安静地记单词。黑白极简，一次只做一件事。
 
-| 灞傞潰 | 閫夊瀷 |
-|------|------|
-| 妗嗘灦 | React 18 + TypeScript |
-| 鏋勫缓 | Vite 6 |
-| PWA | vite-plugin-pwa (Workbox) |
-| 瀛樺偍 | IndexedDB (idb) |
-| 鍙戦煶 | Web Speech API |
-| AI 閲婁箟 | DeepSeek API |
-| 鏍峰紡 | 鍘熺敓 CSS + CSS Variables |
+React 18 + TypeScript + Vite，离线优先，IndexedDB 本地存储，Supabase 做账户与云端进度。
 
-## 蹇€熷紑濮?
+## 快速开始
+
 ```bash
-# 瀹夎渚濊禆
 npm install
-
-# 鏈湴寮€鍙?npm run dev
-
-# 鏋勫缓鐢熶骇鐗堟湰
-npm run build
-
-# 棰勮鏋勫缓缁撴灉
-npm run preview
+npm run dev        # 本地开发
+npm run typecheck  # 类型检查
+npm test           # 单元测试（vitest）
+npm run build      # 生产构建
 ```
 
-## 椤圭洰缁撴瀯
+环境变量见 `.env.example`。部署到 Vercel 时至少需要 `SUPABASE_URL`、
+`SUPABASE_SERVICE_ROLE_KEY`、`SESSION_SECRET`；前端需要 `VITE_SUPABASE_URL`、
+`VITE_SUPABASE_ANON_KEY`。数据库结构见 `supabase/schema.sql`（在 Supabase SQL Editor 里整段执行）。
+
+## 学习流程（v2）
 
 ```
-mo/
-鈹溾攢鈹€ public/
-鈹?  鈹溾攢鈹€ icon-192.png / icon-512.png   鈫?搴旂敤鍥炬爣
-鈹?  鈹斺攢鈹€ data/
-鈹?      鈹溾攢鈹€ cet4.json    (4,544 璇?
-鈹?      鈹溾攢鈹€ cet6.json    (3,992 璇?
-鈹?      鈹斺攢鈹€ toefl.json   (10,367 璇?
-鈹溾攢鈹€ scripts/
-鈹?  鈹溾攢鈹€ prepare-vocab.mjs     鈫?璇嶅簱鏁版嵁澶勭悊鑴氭湰
-鈹?  鈹溾攢鈹€ generate-icons.mjs    鈫?PNG 鍥炬爣鐢熸垚鑴氭湰
-鈹?  鈹斺攢鈹€ generate-icons.html   鈫?娴忚鍣ㄥ浘鏍囩敓鎴愬櫒
-鈹溾攢鈹€ src/
-鈹?  鈹溾攢鈹€ App.tsx               鈫?鏍圭粍浠?/ 瑙嗗浘璺敱
-鈹?  鈹溾攢鈹€ main.tsx
-鈹?  鈹溾攢鈹€ types/index.ts        鈫?鍏ㄥ眬绫诲瀷
-鈹?  鈹溾攢鈹€ styles/global.css     鈫?鍏ㄥ眬鏍峰紡
-鈹?  鈹溾攢鈹€ lib/
-鈹?  鈹?  鈹溾攢鈹€ db.ts             鈫?IndexedDB 灏佽
-鈹?  鈹?  鈹溾攢鈹€ scheduler.ts      鈫?闂撮殧閲嶅绠楁硶
-鈹?  鈹?  鈹斺攢鈹€ ai.ts             鈫?DeepSeek API
-鈹?  鈹溾攢鈹€ hooks/
-鈹?  鈹?  鈹溾攢鈹€ useStudySession.ts 鈫?瀛︿範鐘舵€佹満
-鈹?  鈹?  鈹溾攢鈹€ useWordbook.ts    鈫?璇嶅簱绠＄悊
-鈹?  鈹?  鈹斺攢鈹€ useSpeech.ts      鈫?鍙戦煶
-鈹?  鈹斺攢鈹€ components/
-鈹?      鈹溾攢鈹€ Welcome.tsx        鈫?棣栨娆㈣繋椤?鈹?      鈹溾攢鈹€ CardDisplay.tsx    鈫?ROUND_1 棣栨鐩搁亣
-鈹?      鈹溾攢鈹€ DaySummary.tsx     鈫?姣忔棩鎬荤粨
-鈹?      鈹溾攢鈹€ Settings.tsx       鈫?璁剧疆椤?鈹?      鈹溾攢鈹€ SpeakButton.tsx    鈫?鍙戦煶鎸夐挳
-鈹?      鈹溾攢鈹€ ProgressDots.tsx   鈫?杩涘害鐐?鈹?      鈹斺攢鈹€ AiExplain.tsx     鈫?AI 閲婁箟
-鈹溾攢鈹€ vite.config.ts
-鈹溾攢鈹€ tsconfig.json
-鈹斺攢鈹€ package.json
+REVIEW（复习） → ROUND_1（新词） → SUMMARY
 ```
 
-## 瀛︿範娴佺▼
+- **复习**：先看中文，点「查看答案」揭晓；三档判定 —— 忘了 / 模糊 / 会了。
+  也可以直接滑：左滑忘了、上滑模糊、右滑会了。没揭晓时右滑会被弹回（防止自欺）。
+- **新词**：只给一个「下一个」，另有低调的「明天再考」（标为顽固词，明天优先复习）。
+  第一次见一个词就问「模糊还是已掌握」没有信息量，所以删掉了这个判断。
+- **撤销**：任何判定后 5 秒内可撤销。判定会延迟 5 秒落库，撤销即取消写入。
+- **进度**：只在顶部显示 `12 / 25` 和一条细线，不再用三层进度。
 
-```
-REVIEW 鈫?ROUND_1 (棣栨鐩搁亣) 鈫?ROUND_2 (涓诲姩鍥炲繂) 鈫?ROUND_3 (璇濉┖) 鈫?ROUND_4 (鏈€缁堢‘璁? 鈫?SUMMARY
-```
+## 间隔重复
 
-- **REVIEW**: 澶嶄範鍒版湡鏃ц瘝锛堜腑鏂団啋鑻辨枃 / 渚嬪彞濉┖锛?- **ROUND_1**: 娴忚鏂拌瘝锛屽缓绔嬬涓€鍗拌薄
-- **ROUND_2**: 鐪嬩腑鏂囧洖蹇嗚嫳鏂囷紝鏍囪鍥伴毦璇?- **ROUND_3**: 浠呭鍥伴毦璇嶄緥鍙ュ～绌猴紝涓嶅仛瀵归敊鍒ゆ柇
-- **ROUND_4**: 鏈€缁堢‘璁や粖鏃ユ墍鏈夋柊璇?
-## 闂撮殧閲嶅
+| 阶段 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| 间隔 | 1 天 | 2 天 | 4 天 | 7 天 | 15 天 |
 
-| 闃舵 | 闂撮殧 |
-|------|------|
-| 0 | 褰撳ぉ |
-| 1 | 1 澶╁悗 |
-| 2 | 3 澶╁悗 |
-| 3 | 7 澶╁悗 |
-| 4 | 14 澶╁悗 |
-| 5 | 姣曚笟 |
+- 会了 → 阶段 +1；模糊 → 保持阶段、按当前间隔重排；忘了 → 退回阶段 1，连续两次标为顽固词
+- 阶段 5 视为毕业，但**不永久移除**：仍按 30 天抽查一次
 
-- 绛斿 鈫?闃舵 +1
-- 绛旈敊 鈫?鍥為€€鍒伴樁娈?1
-- 杩炵画 2 娆＄瓟閿?鈫?鏍囪涓洪〗鍥鸿瘝锛堜紭鍏堝涔狅級
+入口在 `src/lib/scheduler.ts` 的 `applyVerdict()`，有对应单测（`scheduler.test.ts`）。
 
-## 璇嶅簱鏁版嵁澶勭悊
+## 词图
+
+`public/data/images.json` 是「单词 → 图片路径」清单（约 1200 个 CET6 词）。
+图片本体**不进仓库**（否则几百 MB），运行时按需加载：
 
 ```bash
-# 1. 浠?jsDelivr CDN 涓嬭浇鍘熷鏁版嵁鍒?temp_vocab/
-#    鏁版嵁婧? KyleBing/english-vocabulary (json-sentence 鐗堟湰)
-
-# 2. 杩愯澶勭悊鑴氭湰
-node scripts/prepare-vocab.mjs
-
+VITE_IMAGE_BASE=https://your-cdn.example.com/wordimg/   # 留空则用清单里的默认前缀
 ```
 
-## 閮ㄧ讲鍒?Vercel
+默认前缀指向开源项目 `andrewphilip6mg-debug/top4348_vol1`（MIT，4348 高频词、7200 张图）。
+要完全离线，把图片压到 512px（AVIF/WebP，单张约 10–15 KB）后放进 `public/wordimg/`，
+该目录已在 `.gitignore` 里——建议上传到 R2/CDN 而不是提交进 git。
 
-1. 灏嗛」鐩帹閫佸埌 GitHub
-2. 鍦?Vercel 涓鍏ラ」鐩?3. 妗嗘灦棰勮閫夋嫨 **Vite**
-4. 鏋勫缓鍛戒护: `npm run build`
-5. 杈撳嚭鐩綍: `dist`
-6. 閮ㄧ讲瀹屾垚鍚庤闂垎閰嶅煙鍚?
-## iPhone 娣诲姞鍒颁富灞忓箷
-
-1. Safari 涓墦寮€閮ㄧ讲鍚庣殑 URL
-2. 鐐瑰嚮搴曢儴銆屽垎浜€嶆寜閽紙鈫戯級
-3. 閫夋嫨銆屾坊鍔犲埌涓诲睆骞曘€?4. 纭鍚嶇О銆岄粯銆嶏紝鐐瑰嚮銆屾坊鍔犮€?5. 涓诲睆骞曞嚭鐜般€岄粯銆嶅浘鏍囷紝鐐瑰嚮鍗冲彲浣滀负鐙珛 App 浣跨敤
-
-## 宸茬煡闄愬埗
-
-1. **鍥炬爣涓虹櫧鑹插崰浣嶅浘**锛氶渶鍦ㄦ祻瑙堝櫒涓墦寮€ `scripts/generate-icons.html` 鐢熸垚甯︺€岄粯銆嶅瓧鐨勬寮忓浘鏍囷紝鏇挎崲 `public/icon-192.png` 鍜?`public/icon-512.png`
-2. **AI 閲婁箟闇€瑕佽仈缃?*锛氶渶瑕佺敤鎴疯嚜琛屽～鍐?DeepSeek API Key
-3. **Web Speech API**锛氶儴鍒嗘祻瑙堝櫒/绯荤粺鍙兘涓嶆敮鎸佺绾胯闊筹紙iOS Safari 鏀寔鐨勮闊宠緝灏戯級
-4. **璇嶅簱瀵煎叆瀵煎嚭**锛氬鍏ヤ細瀹屽叏瑕嗙洊褰撳墠杩涘害
-5. **瑙︽帶鎵嬪娍**锛氬乏鍙虫粦鍔ㄥ湪閮ㄥ垎 Android 娴忚鍣ㄤ笂鍙兘鍐茬獊
-
-## 云同步后端
-
-本项目采用离线优先：IndexedDB 是主存储，Supabase 只保存 settings / progress / dailyLog 的同步镜像。
-
-Vercel 环境变量：
+生成清单与义项对齐：
 
 ```bash
-SUPABASE_URL=https://vulhknwigcokyubftpwx.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=你的 Supabase service_role key
-MO_SYNC_TOKEN=你自己生成的长随机同步令牌
+node scripts/build-images.mjs --deck /path/to/palabras_dir --out public/data/images.json
 ```
 
-部署到 Vercel 后，在设置页开启「云同步」，输入同一个 `MO_SYNC_TOKEN`，点击「立即同步」即可。
+**注意**：图对的是"词"不一定对"义项"（`tank` 的图是加油枪，而卡片释义是「水箱」）。
+所以清单里带 `confidence`，只有 high/mid 才会被渲染。
+
+## 目录
+
+```
+api/          Vercel Serverless：auth / data / sync（server.js 为公共库）
+public/data/  词库与词图清单
+scripts/      词库处理、词图清单生成
+src/lib/      调度算法、IndexedDB、云同步、音效、AI
+src/services/ 进度 / 会话 / 设置 / 每日活动
+src/hooks/    学习状态机、词库、词图
+supabase/     数据库结构
+```
+
+## 已知限制
+
+1. Web Speech API 在部分浏览器/系统上不支持离线发音
+2. 图片与部分词义项可能对不上（见上文 confidence）
+3. 「放弃本次进度」目前等价于保存后退出，不会回滚已写入的记录

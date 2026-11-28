@@ -13,7 +13,7 @@ export interface SessionData {
   reviewWordIds: string[];
   newWordIds: string[];
   completedWordIds: string[];
-  wordResults: Record<string, 'mastered' | 'fuzzy'>;
+  wordResults: Record<string, 'again' | 'fuzzy' | 'easy' | 'next' | 'stubborn'>;
   plannedNextWordIndex: number;
 }
 

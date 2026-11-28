@@ -23,6 +23,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // iSH/Alpine 上 terser 压缩 Service Worker 会挂住；不压缩 SW 影响很小
+        mode: 'development',
         globPatterns: ['**/*.{js,css,html,json,png}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB for large JSON files
         runtimeCaching: [
@@ -35,9 +37,8 @@ export default defineConfig({
     }),
   ],
   test: {
-    environment: 'jsdom',
+    environment: 'node',  // iSH 上 jsdom 会拖慢启动；需要 DOM 的用例单独加 // @vitest-environment jsdom
     globals: true,
-    setupFiles: './src/test/setup.ts',
     css: false,
     coverage: {
       reporter: ['text'],

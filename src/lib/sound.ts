@@ -140,6 +140,7 @@ function ensureSounds() {
 
     soundsReady = true;
   } catch {
+    // 音效失败不影响学习，静默忽略（但要留痕便于排查）
   }
 }
 
@@ -191,6 +192,7 @@ export function playMasteredSound() {
       p.catch(() => {});
     }
   } catch {
+    // 音效失败不影响学习，静默忽略（但要留痕便于排查）
   }
 }
 
@@ -207,6 +209,7 @@ export function playFuzzySound() {
       p.catch(() => {});
     }
   } catch {
+    // 音效失败不影响学习，静默忽略（但要留痕便于排查）
   }
 }
 

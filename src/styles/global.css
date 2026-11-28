@@ -3130,3 +3130,74 @@ body::before {
   70% { transform: translate(-50%, -50%) scale(0.95); }
   100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 }
+
+/* ============================================================
+   v2 交互：固定底栏、词图、三档判定、撤销
+   ============================================================ */
+
+/* 学习页固定高度：卡片内部滚动，按钮永远停在同一处 */
+.app--study{height:100%;overflow:hidden}
+.app--study .card__content{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}
+.app--study .card__actions{flex:0 0 auto}
+
+.card__inner{margin:auto 0;width:100%}
+
+/* 词图带：只有可图化的词才有，无图时整块不存在 */
+.card-fig{
+  margin:-24px -24px 16px;
+  border-radius:22px 22px 0 0;
+  overflow:hidden;
+  background:var(--c-surface);
+  aspect-ratio:16 / 10;
+  position:relative;
+}
+.card-fig img{width:100%;height:100%;object-fit:cover;display:block}
+.card-fig::after{
+  content:"";position:absolute;inset:auto 0 0 0;height:36%;
+  background:linear-gradient(to top,rgba(255,255,255,.92),rgba(255,255,255,0));
+  pointer-events:none;
+}
+
+/* 复习卡未揭晓：中文大字居中 */
+.zh-block{text-align:center;margin:auto 0}
+.zh-block__word{
+  font-family:var(--f-display, Georgia, serif);
+  font-size:26px;line-height:1.4;margin:0 0 10px;color:var(--c-text-primary);
+}
+.zh-block__hint{font-size:12px;letter-spacing:.06em;color:var(--c-text-tertiary);margin:0}
+
+/* 三档按钮：忘了=暗红 tint、模糊=暗黄 tint、会了=实心 */
+.btn--ghost{background:transparent;border:1px solid var(--c-border, #E3DED7);color:var(--c-text-secondary, #5A564F)}
+.card__pill-btn--again{background:rgba(163,74,66,.09);color:#8C3D36;border:1px solid rgba(163,74,66,.24)}
+.card__pill-btn--fuzzy{background:rgba(176,122,42,.10);color:#7A5217;border:1px solid rgba(176,122,42,.28)}
+.card__pill-btn--sub{flex:0 0 108px}
+.card__pill-btn:disabled{opacity:.5}
+
+/* 滑动时的判定角标 */
+.swipe-badge{
+  position:absolute;top:18px;left:50%;transform:translateX(-50%);
+  font-size:15px;letter-spacing:.12em;padding:6px 14px;border-radius:999px;
+  pointer-events:none;
+}
+.swipe-badge--again{background:rgba(163,74,66,.12);color:#8C3D36}
+.swipe-badge--fuzzy{background:rgba(176,122,42,.12);color:#7A5217}
+.swipe-badge--easy{background:rgba(63,125,90,.12);color:#2F6047}
+
+.card__hint{
+  text-align:center;font-size:12px;color:var(--c-text-tertiary);
+  margin:0 0 6px;
+}
+
+/* 撤销 toast */
+.undo-toast{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 88px);
+  transform:translateX(-50%);
+  background:rgba(28,27,25,.92);color:#fff;border-radius:14px;
+  padding:11px 12px 11px 16px;display:flex;align-items:center;gap:14px;
+  font-size:13px;z-index:40;max-width:88vw;
+  box-shadow:0 10px 30px -12px rgba(0,0,0,.5);
+}
+.undo-toast button{
+  border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:9px;
+  padding:6px 11px;font-size:13px;cursor:pointer;
+}

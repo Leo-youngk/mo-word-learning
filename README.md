@@ -2,7 +2,7 @@
 
 > 安静地记单词。黑白极简，一次只做一件事。
 
-React 18 + TypeScript + Vite + Cloudflare Worker + D1。账户与进度存在 D1，密码用 PBKDF2 哈希，会话是 HMAC 签名的 HttpOnly cookie。
+React 18 + TypeScript + Vite。**无需登录**：进度只存在本机 IndexedDB，不上传任何数据。
 
 ## 快速开始
 
@@ -14,8 +14,7 @@ npm test           # 单元测试（vitest）
 npm run build      # 生产构建
 ```
 
-环境变量见 `.env.example`：Worker 只需要一个 `SESSION_SECRET`（随机会话签名密钥）。
-数据库结构在 `worker/schema.sql`，用 `wrangler d1 execute` 应用。
+没有后端、没有数据库、没有账号体系。唯一可选的环境变量是 `VITE_IMAGE_BASE`（词图 CDN 前缀）。
 
 ## 部署
 
@@ -23,14 +22,10 @@ npm run build      # 生产构建
 
 ```bash
 npm run build
-npx wrangler d1 create mo-word-learning          # 首次
-npx wrangler d1 execute mo-word-learning --remote --file worker/schema.sql
-npx wrangler secret put SESSION_SECRET           # 随机 32 字节以上
-npx wrangler deploy
+npx wrangler deploy      # 纯静态资源，无需 D1 / secrets
 ```
 
-`worker/index.js` 把 `/api/*` 交给现有的 `api/` 处理函数（一层 Request↔req/res 适配），
-其余请求走 `dist/` 静态资源，未知路径回落 `index.html`。
+`wrangler.toml` 直接把 `dist/` 作为静态资源发布，未知路径回落 `index.html`。
 
 ## 学习流程（v2）
 
@@ -81,17 +76,18 @@ node scripts/build-images.mjs --deck /path/to/palabras_dir --out public/data/ima
 ## 目录
 
 ```
-worker/       Cloudflare Worker：/api/auth、/api/data（D1）+ 静态资源
+worker/       （已移除：现在纯静态）
 public/data/  词库与词图清单
 scripts/      词库处理、词图清单生成
 src/lib/      调度算法、IndexedDB、云同步、音效、AI
 src/services/ 进度 / 会话 / 设置 / 每日活动
 src/hooks/    学习状态机、词库、词图
-worker/schema.sql  D1 表结构
+
 ```
 
 ## 已知限制
 
+0. 数据只在本机：换设备 / 清浏览器数据 = 进度清零（导出功能已写好但还没有入口）
 1. Web Speech API 在部分浏览器/系统上不支持离线发音
 2. 图片与部分词义项可能对不上（见上文 confidence）
 3. 「放弃本次进度」目前等价于保存后退出，不会回滚已写入的记录

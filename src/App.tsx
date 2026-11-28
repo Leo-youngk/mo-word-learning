@@ -3,7 +3,6 @@ import type { BookId } from './types';
 import { useWordbook } from './hooks/useWordbook';
 import { useStudySession } from './hooks/useStudySession';
 import { getTodayString, generateDailyQueue } from './lib/scheduler';
-import { restoreSession, onAuthStateChange, autoAuth, resetPassword, type User } from './lib/auth';
 import { setSoundEnabled } from './lib/sound';
 import * as progressService from './services/progressService';
 import * as settingsService from './services/settingsService';
@@ -18,7 +17,7 @@ import Settings from './components/Settings';
 import WordbookPage from './components/WordbookPage';
 import BottomNav, { type MainTab } from './components/BottomNav';
 
-type ViewState = 'loading' | 'auth' | 'main' | 'study';
+type ViewState = 'loading' | 'main' | 'study';
 
 const DEFAULT_BOOK_ID: BookId = 'cet6';
 
@@ -30,12 +29,10 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function App() {
-  const authHydratedRef = useRef(false);
   const skipNextMainRefreshRef = useRef(false);
   const [view, setView] = useState<ViewState>('loading');
   const [studyPrefetching, setStudyPrefetching] = useState(false);
   const [mainTab, setMainTab] = useState<MainTab>('today');
-  const [user, setUser] = useState<User | null>(null);
   const [settings, setSettings] = useState<settingsService.AppSettings | null>(null);
   const [totalLearned, setTotalLearned] = useState(0);
   const [totalFuzzy, setTotalFuzzy] = useState(0);
@@ -48,11 +45,6 @@ export default function App() {
   const [timerSeconds, setTimerSeconds] = useState(600);
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerFinished, setTimerFinished] = useState(false);
-  const [authEmail, setAuthEmail] = useState('');
-  const [authPassword, setAuthPassword] = useState('');
-  const [authError, setAuthError] = useState('');
-  const [authView, setAuthView] = useState<'login' | 'forgot'>('login');
-  const [resetMessage, setResetMessage] = useState('');
   const [studyLaunchError, setStudyLaunchError] = useState('');
   const [undoText, setUndoText] = useState('');
   const undoTimeoutRef = useRef<number | null>(null);
@@ -133,33 +125,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const unsub = onAuthStateChange((nextUser) => {
-      if (!authHydratedRef.current) return;
-      setUser(nextUser);
-      if (nextUser) {
-        skipNextMainRefreshRef.current = true;
-        setView('main');
-        refreshAppState();
-      } else {
-        setView('auth');
-      }
+    // 无登录：启动即进入主界面
+    refreshAppState().finally(() => {
+      setView('main');
     });
-
-    restoreSession().then((nextUser) => {
-      if (nextUser) {
-        setUser(nextUser);
-        skipNextMainRefreshRef.current = true;
-        refreshAppState().finally(() => {
-          authHydratedRef.current = true;
-          setView('main');
-        });
-      } else {
-        authHydratedRef.current = true;
-        setView('auth');
-      }
-    });
-
-    return unsub;
   }, [refreshAppState]);
 
   useEffect(() => {
@@ -232,30 +201,6 @@ export default function App() {
     setStudyPrefetching(false);
     setView('study');
   }, [bookLoading, wordbookError, state.startupStatus, studyPrefetching]);
-
-  const handleAuth = useCallback(async () => {
-    setAuthError('');
-    try {
-      await autoAuth(authEmail, authPassword);
-    } catch (error) {
-      setAuthError(getErrorMessage(error));
-    }
-  }, [authEmail, authPassword]);
-
-  const handleResetPassword = useCallback(async () => {
-    setAuthError('');
-    setResetMessage('');
-    if (!authEmail) {
-      setAuthError('请输入邮箱地址');
-      return;
-    }
-    try {
-      const result = await resetPassword(authEmail);
-      setResetMessage(result.message);
-    } catch (error) {
-      setAuthError(getErrorMessage(error));
-    }
-  }, [authEmail]);
 
   const handleStart = useCallback(async (targetBookId: BookId) => {
     setStudyLaunchError('');
@@ -359,76 +304,6 @@ export default function App() {
       <div className="app">
         <div className="loading-screen">
           <span className="loading-screen__text">默</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (view === 'auth') {
-    if (authView === 'forgot') {
-      return (
-        <div className="app">
-          <div className="auth-screen">
-            <div className="auth-screen__logo">默</div>
-            <h2 className="auth-screen__title">重置密码</h2>
-            {authError && <p className="auth-screen__error">{authError}</p>}
-            {resetMessage && <p className="auth-screen__success">{resetMessage}</p>}
-            <input
-              className="auth-screen__input"
-              type="email"
-              placeholder="邮箱"
-              value={authEmail}
-              onChange={e => setAuthEmail(e.target.value)}
-            />
-            <button className="home__primary-btn" onClick={handleResetPassword} style={{ width: '100%', marginTop: '12px' }}>
-              发送重置邮件
-            </button>
-            <button
-              className="btn btn--secondary"
-              onClick={() => { setAuthView('login'); setAuthError(''); setResetMessage(''); }}
-              style={{ width: '100%', marginTop: '8px' }}
-            >
-              返回登录
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="app">
-        <div className="auth-screen">
-          <div className="auth-screen__logo">默</div>
-          <h2 className="auth-screen__title">登录</h2>
-          {authError && <p className="auth-screen__error">{authError}</p>}
-          <input
-            className="auth-screen__input"
-            type="email"
-            placeholder="邮箱"
-            value={authEmail}
-            onChange={e => setAuthEmail(e.target.value)}
-          />
-          <input
-            className="auth-screen__input"
-            type="password"
-            placeholder="密码"
-            value={authPassword}
-            onChange={e => setAuthPassword(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && handleAuth()}
-          />
-          <button className="home__primary-btn" onClick={handleAuth} style={{ width: '100%', marginTop: '12px' }}>
-            登录 / 注册
-          </button>
-          <p className="settings__sync-desc" style={{ marginTop: '12px', textAlign: 'center' }}>
-            首次使用自动注册，已有账号直接登录
-          </p>
-          <button
-            className="btn btn--text"
-            onClick={() => { setAuthView('forgot'); setAuthError(''); setResetMessage(''); }}
-            style={{ width: '100%', marginTop: '8px', color: 'var(--c-text-tertiary)' }}
-          >
-            忘记密码？
-          </button>
         </div>
       </div>
     );

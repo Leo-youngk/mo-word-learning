@@ -3,7 +3,6 @@ import type { BookId, ThemeMode } from '../types';
 import * as settingsService from '../services/settingsService';
 import type { AppSettings } from '../services/settingsService';
 import { BOOK_IDS, BOOK_LABELS } from '../lib/books';
-import { signOut } from '../lib/auth';
 import { setSoundEnabled, getSoundPacks, getCurrentSoundPack, setSoundPack, playMasteredSound, type SoundPackName } from '../lib/sound';
 
 interface SettingsProps {
@@ -55,11 +54,6 @@ export default function Settings({ onBack, onBookChange, onSettingsChange }: Set
     await updateSetting({ currentBookId: bookId });
     onBookChange(bookId);
   }, [updateSetting, onBookChange]);
-
-  const handleSignOut = useCallback(async () => {
-    if (!confirm('确定要退出登录吗？')) return;
-    await signOut();
-  }, []);
 
   if (!settings) {
     return <div className="settings-loading">加载中...</div>;
@@ -158,11 +152,8 @@ export default function Settings({ onBack, onBookChange, onSettingsChange }: Set
         </section>
 
         <section className="settings__section">
-          <h3 className="settings__section-title">账号</h3>
-          <p className="settings__sync-desc">数据已自动同步到云端</p>
-          <button className="settings__data-btn" onClick={handleSignOut}>
-            退出登录
-          </button>
+          <h3 className="settings__section-title">数据</h3>
+          <p className="settings__sync-desc">进度只保存在本机浏览器里，不上传、不需要登录</p>
         </section>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { backendPost } from '../lib/backend';
+import * as db from '../lib/db';
 import { getLocalDateString } from '../lib/date';
 import type { BookId, ProgressRecord, WordEntry } from '../types';
 
@@ -125,32 +125,20 @@ function buildQuickMasteredProgress(
 }
 
 export async function getAllProgress(): Promise<ProgressRecord[]> {
-  const data = await backendPost<{ items: ProgressRecord[] }>('/api/data', {
-    scope: 'progress',
-    action: 'getAll',
-  });
-  return mergeProgressItems(data.items);
+  return mergeProgressItems(await db.getAllProgress());
 }
 
 export async function getProgress(wordId: string): Promise<ProgressRecord | null> {
   const optimistic = optimisticProgressMap.get(wordId);
   if (optimistic) return optimistic;
 
-  const data = await backendPost<{ item: ProgressRecord | null }>('/api/data', {
-    scope: 'progress',
-    action: 'getOne',
-    payload: { wordId },
-  });
-  return data.item;
+  const record = await db.getProgress(wordId);
+  return record ? { ...record, normalizedWord: getProgressGlobalKey(record) } : null;
 }
 
 export async function getProgressByBook(bookId: string): Promise<ProgressRecord[]> {
-  const data = await backendPost<{ items: ProgressRecord[] }>('/api/data', {
-    scope: 'progress',
-    action: 'getByBook',
-    payload: { bookId },
-  });
-  return mergeProgressItems(data.items).filter(item => item.bookId === bookId);
+  const items = await db.getProgressByBook(bookId as Parameters<typeof db.getProgressByBook>[0]);
+  return mergeProgressItems(items).filter(item => item.bookId === bookId);
 }
 
 export async function getGlobalProgressMap(): Promise<Map<string, ProgressRecord>> {
@@ -160,11 +148,7 @@ export async function getGlobalProgressMap(): Promise<Map<string, ProgressRecord
 
 export async function saveProgress(record: ProgressRecord): Promise<void> {
   applyOptimisticRecord(record);
-  await backendPost<{ ok: boolean }>('/api/data', {
-    scope: 'progress',
-    action: 'save',
-    payload: { record },
-  });
+  await db.saveProgress({ ...record, normalizedWord: getProgressGlobalKey(record) });
 }
 
 export function markWordAsMasteredFromWordbook(
@@ -176,39 +160,23 @@ export function markWordAsMasteredFromWordbook(
   applyOptimisticRecord(record);
 
   enqueueProgressSync(async () => {
-    await backendPost<{ ok: boolean }>('/api/data', {
-      scope: 'progress',
-      action: 'save',
-      payload: { record },
-    });
+    await db.saveProgress({ ...record, normalizedWord: getProgressGlobalKey(record) });
   });
 
   return record;
 }
 
 export async function getReviewDueWords(bookId: string, today: string): Promise<ProgressRecord[]> {
-  const data = await backendPost<{ items: ProgressRecord[] }>('/api/data', {
-    scope: 'progress',
-    action: 'getDueWords',
-    payload: { bookId, today },
-  });
-  return data.items;
+  const items = await getAllProgress();
+  return items.filter(item => item.bookId === bookId && item.nextReviewDate && item.nextReviewDate <= today);
 }
 
 export async function countMastered(bookId?: string): Promise<number> {
-  const data = await backendPost<{ count: number }>('/api/data', {
-    scope: 'progress',
-    action: 'countMastered',
-    payload: { bookId },
-  });
-  return data.count;
+  const items = await getAllProgress();
+  return items.filter(item => item.status === 'mastered' && (!bookId || item.bookId === bookId)).length;
 }
 
 export async function countFuzzy(bookId?: string): Promise<number> {
-  const data = await backendPost<{ count: number }>('/api/data', {
-    scope: 'progress',
-    action: 'countFuzzy',
-    payload: { bookId },
-  });
-  return data.count;
+  const items = await getAllProgress();
+  return items.filter(item => item.status === 'fuzzy' && (!bookId || item.bookId === bookId)).length;
 }

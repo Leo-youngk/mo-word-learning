@@ -1,4 +1,3 @@
-import { backendPost } from '../lib/backend';
 import type { StoredBookId } from '../types';
 
 export interface DailyActivity {
@@ -9,36 +8,49 @@ export interface DailyActivity {
   totalWordsStudied: number;
 }
 
+const STORAGE_KEY = 'mo:activities';
+
+function readAll(): Record<string, DailyActivity> {
+  if (typeof window === 'undefined') return {};
+  try {
+    return JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function writeAll(map: Record<string, DailyActivity>) {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+}
+
 export async function getDailyActivity(date: string): Promise<DailyActivity | null> {
-  const data = await backendPost<{ activity: DailyActivity | null }>('/api/data', {
-    scope: 'activity',
-    action: 'getDaily',
-    payload: { date },
-  });
-  return data.activity;
+  return readAll()[date] ?? null;
 }
 
 export async function getRecentActivities(days: number = 7): Promise<DailyActivity[]> {
-  const data = await backendPost<{ activities: DailyActivity[] }>('/api/data', {
-    scope: 'activity',
-    action: 'getRecent',
-    payload: { days },
-  });
-  return data.activities;
+  return Object.values(readAll())
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+    .slice(0, Math.max(1, Math.min(days, 60)));
 }
 
 export async function upsertDailyActivity(activity: DailyActivity): Promise<void> {
-  await backendPost<{ ok: boolean }>('/api/data', {
-    scope: 'activity',
-    action: 'upsert',
-    payload: { activity },
-  });
+  const map = readAll();
+  map[activity.date] = activity;
+  writeAll(map);
 }
 
 export async function incrementDailyCounts(date: string, bookId: StoredBookId, isNew: boolean): Promise<void> {
-  await backendPost<{ activity: DailyActivity }>('/api/data', {
-    scope: 'activity',
-    action: 'increment',
-    payload: { date, bookId, isNew },
-  });
+  const map = readAll();
+  const current = map[date] ?? {
+    date, bookId, newWordsCount: 0, reviewWordsCount: 0, totalWordsStudied: 0,
+  };
+  map[date] = {
+    ...current,
+    bookId: current.bookId || bookId,
+    newWordsCount: current.newWordsCount + (isNew ? 1 : 0),
+    reviewWordsCount: current.reviewWordsCount + (isNew ? 0 : 1),
+    totalWordsStudied: current.totalWordsStudied + 1,
+  };
+  writeAll(map);
 }

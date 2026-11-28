@@ -1,14 +1,7 @@
 name = "mo-word-learning"
-main = "worker/index.js"
 compatibility_date = "2025-11-01"
 
-# 静态资源即 dist/；未知路径回落 index.html（SPA）
+# 纯静态：dist/ 直接作为资源，未知路径回落 index.html（SPA）
 [assets]
 directory = "./dist"
-binding = "ASSETS"
 not_found_handling = "single-page-application"
-
-[[d1_databases]]
-binding = "DB"
-database_name = "mo-word-learning"
-database_id = "7127177f-8f6a-4abb-a6cc-c7841b737a23"

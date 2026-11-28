@@ -3206,3 +3206,7 @@ body::before {
 /* 有配图时不要垂直居中，否则图上方会留一块空白 */
 .card__content:has(.card-fig){justify-content:flex-start}
 .card__content:has(.card-fig) .card__inner{margin:0}
+
+/* 备份按钮组 */
+.settings__backup{display:flex;gap:10px;margin-top:10px}
+.settings__data-btn--ghost{background:transparent;border:1px solid var(--c-border, #E3DED7);color:var(--c-text-secondary, #5A564F);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}

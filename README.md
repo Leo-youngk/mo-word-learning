@@ -56,13 +56,19 @@ REVIEW（复习） → ROUND_1（新词） → SUMMARY
 `public/data/images.json` 是「单词 → 图片路径」清单（约 1200 个 CET6 词）。
 图片本体**不进仓库**（否则几百 MB），运行时按需加载：
 
+图片存在 **R2 桶 `mo-wordimg`**，由 Worker 的 `/img/<key>` 路由提供（长缓存 + CORS）。
+清单里的 `base` 就是 `/img/`，所以同源加载，不需要额外配置。
+
+重新生成/迁移图片：
+
 ```bash
-VITE_IMAGE_BASE=https://your-cdn.example.com/wordimg/   # 留空则用清单里的默认前缀
+# 1) 生成清单（默认 base=/img/）
+node scripts/build-images.mjs --deck <palabras 目录> --paths <图片路径清单>
+# 2) 上传到 R2（任选其一）
+npx wrangler r2 object put "mo-wordimg/media/img/xxx.avif" --file ./xxx.avif --content-type image/avif
 ```
 
-默认前缀指向开源项目 `andrewphilip6mg-debug/top4348_vol1`（MIT，4348 高频词、7200 张图）。
-要完全离线，把图片压到 512px（AVIF/WebP，单张约 10–15 KB）后放进 `public/wordimg/`，
-该目录已在 `.gitignore` 里——建议上传到 R2/CDN 而不是提交进 git。
+`public/wordimg/` 已在 `.gitignore`：图片不进 git（约 50MB）。
 
 生成清单与义项对齐：
 

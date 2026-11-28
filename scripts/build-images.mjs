@@ -130,7 +130,7 @@ for (const book of books) {
 const out = {
   source: 'andrewphilip6mg-debug/top4348_vol1',
   license: 'MIT (repo)',
-  base: 'https://raw.githubusercontent.com/andrewphilip6mg-debug/top4348_vol1/HEAD/',
+  base: '/img/',
   items,
 };
 
